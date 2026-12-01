@@ -1,0 +1,49 @@
+name: Migrate API to Singapore
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [prepare, cutover]
+        default: prepare
+        required: true
+      service_id:
+        description: Verified Singapore service ID for cutover
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: daymark-production
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare or verify Singapore and update proxy
+        run: node scripts/migrate-singapore.mjs
+        env:
+          MIGRATION_PHASE: ${{ inputs.phase }}
+          TARGET_SERVICE_ID: ${{ inputs.service_id }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+      - uses: pnpm/action-setup@v4
+        if: inputs.phase == 'cutover'
+      - run: pnpm install --frozen-lockfile && pnpm build:pages
+        if: inputs.phase == 'cutover'
+      - name: Publish Pages with the verified Singapore origin
+        if: inputs.phase == 'cutover'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/web/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=main --commit-hash=${{ github.sha }}

@@ -1,14 +1,10 @@
-const required = ["RENDER_DEPLOY_HOOK_URL", "RENDER_API_KEY", "RENDER_SERVICE_ID", "GITHUB_SHA"];
+const required = ["RENDER_API_KEY", "RENDER_SERVICE_ID", "GITHUB_SHA"];
 for (const name of required) {
   if (!process.env[name]) throw new Error(`Missing deployment setting: ${name}`);
 }
 const { RENDER_API_KEY: apiKey, RENDER_SERVICE_ID: service, GITHUB_SHA: commit } = process.env;
-const hook = new URL(process.env.RENDER_DEPLOY_HOOK_URL);
-if (hook.origin !== "https://api.render.com" || !hook.pathname.startsWith("/deploy/"))
-  throw new Error("Expected an official HTTPS Render deploy hook");
 if (!/^srv-[a-z0-9]+$/.test(service) || !/^[a-f0-9]{40}$/.test(commit))
   throw new Error("Invalid service ID or commit SHA");
-hook.searchParams.set("ref", commit);
 
 async function json(url, options) {
   let response;
@@ -32,8 +28,12 @@ async function json(url, options) {
     throw new Error("Render returned an invalid response");
   }
 }
-const result = await json(hook, { method: "POST" });
-const id = result.deploy?.id;
+const result = await json(`https://api.render.com/v1/services/${service}/deploys`, {
+  method: "POST",
+  headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ commitId: commit, clearCache: "do_not_clear" }),
+});
+const id = result.id;
 if (typeof id !== "string" || !/^dep-[a-z0-9]+$/.test(id))
   throw new Error("Render did not return a deployment ID; inspect the dashboard");
 console.log(`Waiting for Render deployment ${id}`);
