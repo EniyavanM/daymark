@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+coverage/
+test-results/
+playwright-report/
+.superpowers/
+*.tsbuildinfo
+*.log
+.test-data/
+.cache/

@@ -1,0 +1,18 @@
+{
+  "extends": "./packages/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "paths": { "@tracker/contracts": ["./packages/contracts/src/index.ts"] }
+  },
+  "include": [
+    "scripts/**/*.ts",
+    "functions/**/*.ts",
+    "tests/**/*.ts",
+    "playwright.config.ts",
+    "vitest.config.ts",
+    "apps/api/src/test/**/*.ts",
+    "packages/contracts/src/**/*.test.ts"
+  ]
+}
