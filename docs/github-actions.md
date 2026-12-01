@@ -28,6 +28,8 @@ Settings → Secrets and variables → Actions (or the production environment):
 Follow [hosting setup](deployment.md) first. Keep database/JWT/proxy secrets in
 the provider runtime settings. GitHub needs deployment credentials only.
 Configure Pages production compatibility date and bindings as documented there.
+The repository's `wrangler.jsonc` records the Pages output directory and
+compatibility date without storing any secrets.
 Disable Pages Git automatic production and preview builds, and disable Render
 automatic deployment (`autoDeployTrigger: off` in the Blueprint). Otherwise a
 provider could deploy before tests finish. The GitHub runner uploads through
