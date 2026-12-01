@@ -58,22 +58,36 @@ export function useSession() {
     client.setQueryData(["session"], null);
     setExpectedWorkspace(undefined);
   }, [client, invalidateAuthAttempt]);
-  const retry = useCallback(async () => {
-    if (!navigator.onLine || pendingLogout() || activeAuth.current) return;
-    setAuthenticating(true);
-    await clearPrivateData();
-    try {
-      await client.fetchQuery({
-        queryKey: ["session"],
-        queryFn: ({ signal }) => api.me(signal),
-        staleTime: 0,
-      });
-    } catch {
-      /* The session query exposes the connection error and its retry control. */
-    } finally {
-      setAuthenticating(false);
-    }
-  }, [client, clearPrivateData]);
+  const retry = useCallback(
+    async (force = true) => {
+      if (!navigator.onLine || pendingLogout() || activeAuth.current) return;
+      const cached = client.getQueryData<Session | null>(["session"]);
+      if (!cached) setAuthenticating(true);
+      try {
+        await client.fetchQuery({
+          queryKey: ["session"],
+          queryFn: async ({ signal }) => {
+            const data = await api.me(signal);
+            signal.throwIfAborted();
+            if (cached?.workspace.id !== data?.workspace.id) {
+              // Retire the old identity before publishing a different account.
+              await client.cancelQueries({ predicate: (query) => query.queryKey[0] !== "session" });
+              signal.throwIfAborted();
+              client.removeQueries({ predicate: (query) => query.queryKey[0] !== "session" });
+              setExpectedWorkspace(undefined);
+            }
+            return data;
+          },
+          staleTime: force || (cached && sessionRemaining(cached) <= 0) ? 0 : 30000,
+        });
+      } catch {
+        /* The session query exposes the connection error and its retry control. */
+      } finally {
+        setAuthenticating(false);
+      }
+    },
+    [client],
+  );
   const rediscover = useCallback(() => {
     lock();
     void retry();
@@ -156,9 +170,9 @@ export function useSession() {
       if (pending) lock();
       else rediscover();
     };
-    const focused = () => void retry();
+    const focused = () => void retry(false);
     const visible = () => {
-      if (document.visibilityState === "visible") void retry();
+      if (document.visibilityState === "visible") void retry(false);
     };
     window.addEventListener("tracker:unauthenticated", expired);
     window.addEventListener("tracker:session-changed", rediscover);

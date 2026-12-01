@@ -1,4 +1,3 @@
-
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -22,9 +21,7 @@ function getErrorCode(error: unknown): string | undefined {
 
   const value = error as { code?: unknown };
 
-  return typeof value.code === "string"
-    ? value.code
-    : undefined;
+  return typeof value.code === "string" ? value.code : undefined;
 }
 
 const config = readConfig(process.env);
@@ -39,9 +36,7 @@ const client = postgres(config.DATABASE_URL, {
 const db = drizzle(client, { schema });
 const store = createStore(db);
 
-const staticDirectory = fileURLToPath(
-  new URL("../../web/dist/", import.meta.url),
-);
+const staticDirectory = fileURLToPath(new URL("../../web/dist/", import.meta.url));
 
 let app: Awaited<ReturnType<typeof createApp>> | undefined;
 let startupStage = "initialization";
@@ -74,9 +69,7 @@ async function start(): Promise<void> {
     startupStage = "static directory validation";
 
     if (config.production && !existsSync(staticDirectory)) {
-      throw new Error(
-        "Build the web application before starting production",
-      );
+      throw new Error("Build the web application before starting production");
     }
 
     startupStage = "database connection";
@@ -111,9 +104,7 @@ async function start(): Promise<void> {
 
     startupStage = "server listen";
 
-    const host = config.production
-      ? "0.0.0.0"
-      : "127.0.0.1";
+    const host = config.production ? "0.0.0.0" : "127.0.0.1";
 
     console.log("[STARTUP] Starting HTTP server", {
       host,
@@ -126,11 +117,8 @@ async function start(): Promise<void> {
     });
 
     console.log("[STARTUP] Application started successfully");
-
   } catch (error: unknown) {
-    const err = error instanceof Error
-      ? (error as StartupError)
-      : undefined;
+    const err = error instanceof Error ? (error as StartupError) : undefined;
 
     console.error("[STARTUP] Application failed", {
       stage: startupStage,

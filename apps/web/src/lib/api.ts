@@ -156,10 +156,11 @@ async function request<T>(
   if (response.status === 401 && renewable && requestVersion === identityVersion) {
     options?.signal?.throwIfAborted();
     try {
-      await renewSession();
+      const renewed = await renewSession();
       options?.signal?.throwIfAborted();
       if (requestVersion !== identityVersion)
         throw new DOMException("Session changed", "AbortError");
+      if (path === "/auth/me") return schema.parse(renewed);
       response = await send(path, options);
     } catch (error) {
       if (

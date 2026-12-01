@@ -11,6 +11,35 @@ async function register(page: Page, prefix: string) {
   return email;
 }
 
+test("focus checks preserve drafts and share a single session request", async ({ page }) => {
+  await register(page, "smooth-focus");
+  await page.getByLabel("New task").fill("Keep my unfinished draft");
+  await page.clock.install();
+  await page.clock.fastForward(31000);
+  let checks = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/auth/me", async (route) => {
+    checks++;
+    await held;
+    await route.continue().catch(() => {});
+  });
+  try {
+    await page.evaluate(() => {
+      for (let i = 0; i < 5; i++) {
+        window.dispatchEvent(new Event("focus"));
+        document.dispatchEvent(new Event("visibilitychange"));
+      }
+    });
+    await expect.poll(() => checks).toBe(1);
+    await expect(page.getByLabel("New task")).toHaveValue("Keep my unfinished draft");
+  } finally {
+    release();
+  }
+});
+
 test("account changes across tabs replace identity and cannot write to a stale workspace", async ({
   page,
   context,
