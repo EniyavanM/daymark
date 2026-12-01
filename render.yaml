@@ -3,6 +3,7 @@ services:
     name: daymark
     runtime: node
     plan: free
+    autoDeployTrigger: off
     buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
     startCommand: pnpm start
     healthCheckPath: /ready

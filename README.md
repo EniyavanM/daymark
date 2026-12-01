@@ -112,6 +112,8 @@ explicitly; application startup never performs a migration.
 ## Free Cloudflare Pages, Render and Supabase deployment
 
 Follow [the deployment guide](docs/deployment.md) for the selected GitHub +
+Cloudflare deployment, and [GitHub Actions setup](docs/github-actions.md) for CI/CD.
+The hosting layout uses
 Cloudflare Pages frontend + Render Free API + Supabase Free database setup.
 Use the provided HTTPS hostnames; a purchased domain is unnecessary. The repository
 includes the Pages API Function, static security headers and Render Blueprint.
