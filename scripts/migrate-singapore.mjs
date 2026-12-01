@@ -3,6 +3,7 @@ const sourceId = process.env.RENDER_SERVICE_ID;
 if (!apiKey || !/^srv-[a-z0-9]+$/.test(sourceId ?? ""))
   throw new Error("Missing Render migration settings");
 const renderBase = "https://api.render.com/v1";
+const sensitive = [apiKey];
 async function request(url, options = {}, key = apiKey) {
   const response = await fetch(url, {
     ...options,
@@ -14,10 +15,14 @@ async function request(url, options = {}, key = apiKey) {
       ...options.headers,
     },
   });
-  if (!response.ok)
-    throw new Error(
-      `Migration API returned HTTP ${response.status}; inspect provider dashboard. No settings changed after this failed request.`,
-    );
+  if (!response.ok) {
+    const problem = await response.json().catch(() => ({}));
+    let reason =
+      typeof problem.message === "string" ? problem.message : "Inspect provider dashboard";
+    for (const value of sensitive)
+      if (value && value.length >= 8) reason = reason.replaceAll(value, "[redacted]");
+    throw new Error(`Migration API returned HTTP ${response.status}: ${reason.slice(0, 500)}`);
+  }
   return response.json();
 }
 const source = await request(`${renderBase}/services/${sourceId}`);
@@ -41,6 +46,7 @@ if (process.env.MIGRATION_PHASE === "prepare") {
         `${renderBase}/services/${sourceId}/env-vars?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
       );
       for (const item of page) envVars.push({ key: item.envVar.key, value: item.envVar.value });
+      for (const item of page) sensitive.push(item.envVar.value);
       if (page.length < 100) break;
       cursor = page.at(-1).cursor;
       if (!cursor) throw new Error("Cannot paginate source environment safely");
