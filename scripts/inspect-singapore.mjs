@@ -30,4 +30,25 @@ for (const { service } of list) {
       deployment: deployments[0]?.deploy?.status,
     }),
   );
+  if (deployments[0]?.deploy?.status === "build_failed") {
+    const env = await get(`/services/${service.id}/env-vars?limit=100`);
+    const secrets = env.map((item) => item.envVar.value).filter((value) => value?.length >= 8);
+    for (const item of env)
+      if (item.envVar.key === "DATABASE_URL") {
+        try {
+          secrets.push(decodeURIComponent(new URL(item.envVar.value).password));
+        } catch {
+          /* Invalid URL cannot add a secret variant. */
+        }
+      }
+    const logs = await get(
+      `/logs?ownerId=${encodeURIComponent(source.ownerId)}&resource=${service.id}&type=build&limit=100`,
+    );
+    for (const line of (logs.logs ?? []).slice().reverse()) {
+      let message = String(line.message ?? "");
+      for (const value of secrets)
+        if (value?.length >= 8) message = message.replaceAll(value, "[redacted]");
+      console.log(message);
+    }
+  }
 }
