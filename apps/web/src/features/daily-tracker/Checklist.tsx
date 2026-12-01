@@ -10,9 +10,10 @@ type Action =
   | { type: "create"; name: string }
   | { type: "update"; id: string; update: Partial<Pick<Entry, "name" | "completed">> }
   | { type: "delete"; id: string };
+export type EntryChange = { entry: Entry } | { removedId: string };
 export function Checklist({
   kind,
-  entries,
+  entries: confirmedEntries,
   day,
   online,
   loading,
@@ -23,7 +24,7 @@ export function Checklist({
   day: string;
   online: boolean;
   loading: boolean;
-  onChange: () => Promise<void>;
+  onChange: (change: EntryChange) => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -34,12 +35,27 @@ export function Checklist({
       if (action.type === "update") return api.update(action.id, action.update);
       return api.remove(action.id);
     },
-    onSuccess: async (_data, action) => {
+    onSuccess: async (data, action) => {
       if (action.type === "create") setName("");
       if (action.type === "update") setEditing(null);
-      await onChange();
+      if (action.type === "delete") await onChange({ removedId: action.id });
+      else if (data) await onChange({ entry: data });
     },
   });
+  // Pending feedback stays local, so rollback cannot overwrite another checklist's save.
+  const pending = mutation.isPending ? mutation.variables : undefined;
+  const entries: Entry[] = !pending
+    ? confirmedEntries
+    : pending.type === "create"
+      ? [
+          ...confirmedEntries,
+          { id: `pending-${kind}`, day, kind, name: pending.name, completed: false },
+        ]
+      : pending.type === "delete"
+        ? confirmedEntries.filter((entry) => entry.id !== pending.id)
+        : confirmedEntries.map((entry) =>
+            entry.id === pending.id ? { ...entry, ...pending.update } : entry,
+          );
   const disabled = !online || loading || mutation.isPending;
   function add(event: FormEvent) {
     event.preventDefault();
@@ -186,6 +202,11 @@ export function Checklist({
           <Plus />
         </Button>
       </form>
+      {mutation.isPending && (
+        <p className="muted text-sm" role="status">
+          Saving…
+        </p>
+      )}
       {mutation.error && (
         <p className="error-message" role="alert">
           {mutation.error.message}

@@ -8,8 +8,8 @@ Verified on 2026-12-01 using Node 24.22.1 and pnpm 10.23.0 on Windows.
 | Strict TypeScript checks                          | Passed             |
 | Vitest contracts, PostgreSQL and edge proxy tests | 67 passed          |
 | Production web and API build                      | Passed             |
-| Playwright desktop Chromium                       | 18 passed          |
-| Playwright mobile Chromium emulation              | 18 passed          |
+| Playwright desktop Chromium                       | 21 passed          |
+| Playwright mobile Chromium emulation              | 21 passed          |
 | Dependency audit                                  | 0 findings         |
 | Exact configured-secret scan of browser assets    | 9 files, 0 matches |
 

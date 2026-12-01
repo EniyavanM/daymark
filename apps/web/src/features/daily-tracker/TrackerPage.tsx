@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Session } from "@tracker/contracts";
+import type { Entry, Session } from "@tracker/contracts";
 import {
   CalendarDays,
   ChartNoAxesColumnIncreasing,
@@ -16,7 +16,7 @@ import { Button } from "../../components/ui/button";
 import { api } from "../../lib/api";
 import { useDay } from "../../lib/use-day";
 import { DateNavigation } from "../calendar/DateNavigation";
-import { Checklist } from "./Checklist";
+import { Checklist, type EntryChange } from "./Checklist";
 
 const CompletionChart = lazy(() => import("../insights/CompletionChart"));
 export function TrackerPage({
@@ -51,11 +51,21 @@ export function TrackerPage({
   const allEntries = entries.data ?? [];
   const completed = allEntries.filter((entry) => entry.completed).length;
   const percent = allEntries.length ? Math.round((completed / allEntries.length) * 100) : 0;
-  const refresh = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ["entries", identity] }),
-      client.invalidateQueries({ queryKey: ["insights", identity] }),
-    ]);
+  const refresh = async (change: EntryChange) => {
+    const key = ["entries", identity, day];
+    await client.cancelQueries({ queryKey: key, exact: true });
+    const active = client.getQueryData<Session | null>(["session"]);
+    if (active?.workspace.id !== session.workspace.id || active.user.id !== identity) return;
+    client.setQueryData<Entry[]>(key, (current) => {
+      if (!current) return undefined;
+      if ("removedId" in change) return current.filter((entry) => entry.id !== change.removedId);
+      const exists = current.some((entry) => entry.id === change.entry.id);
+      return exists
+        ? current.map((entry) => (entry.id === change.entry.id ? change.entry : entry))
+        : [...current, change.entry];
+    });
+    // The mutation response is authoritative; only derived totals need a background refresh.
+    void client.invalidateQueries({ queryKey: ["insights", identity] });
   };
   const fullDate = new Date(`${day}T12:00:00Z`).toLocaleDateString("en", {
     timeZone: "UTC",
