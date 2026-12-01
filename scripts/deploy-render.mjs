@@ -28,12 +28,25 @@ async function json(url, options) {
     throw new Error("Render returned an invalid response");
   }
 }
-const result = await json(`https://api.render.com/v1/services/${service}/deploys`, {
-  method: "POST",
-  headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-  body: JSON.stringify({ commitId: commit, clearCache: "do_not_clear" }),
-});
-const id = result.id;
+// Existing scoped credentials can keep using a hook, but only for its exact service.
+const hook = process.env.RENDER_DEPLOY_HOOK_URL
+  ? new URL(process.env.RENDER_DEPLOY_HOOK_URL)
+  : undefined;
+const matchingHook =
+  hook?.origin === "https://api.render.com" && hook.pathname === `/deploy/${service}`;
+let id;
+if (matchingHook) {
+  hook.searchParams.set("ref", commit);
+  id = (await json(hook, { method: "POST" })).deploy?.id;
+} else {
+  id = (
+    await json(`https://api.render.com/v1/services/${service}/deploys`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ commitId: commit, clearCache: "do_not_clear" }),
+    })
+  ).id;
+}
 if (typeof id !== "string" || !/^dep-[a-z0-9]+$/.test(id))
   throw new Error("Render did not return a deployment ID; inspect the dashboard");
 console.log(`Waiting for Render deployment ${id}`);
