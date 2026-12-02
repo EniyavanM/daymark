@@ -30,7 +30,7 @@ for (const { service } of list) {
       deployment: deployments[0]?.deploy?.status,
     }),
   );
-  if (deployments[0]?.deploy?.status === "build_failed") {
+  if (deployments[0]?.deploy?.status !== "live") {
     const env = await get(`/services/${service.id}/env-vars?limit=100`);
     const secrets = env.map((item) => item.envVar.value).filter((value) => value?.length >= 8);
     for (const item of env)
@@ -41,8 +41,9 @@ for (const { service } of list) {
           /* Invalid URL cannot add a secret variant. */
         }
       }
+    const type = deployments[0]?.deploy?.status === "build_failed" ? "build" : "app";
     const logs = await get(
-      `/logs?ownerId=${encodeURIComponent(source.ownerId)}&resource=${service.id}&type=build&limit=100`,
+      `/logs?ownerId=${encodeURIComponent(source.ownerId)}&resource=${service.id}&type=${type}&limit=100`,
     );
     for (const line of (logs.logs ?? []).slice().reverse()) {
       let message = String(line.message ?? "");
