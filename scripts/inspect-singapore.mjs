@@ -31,6 +31,9 @@ for (const { service } of list) {
       suspenders: service.suspenders,
       runtime: service.serviceDetails.runtime,
       healthCheckPath: service.serviceDetails.healthCheckPath,
+      rootDir: service.rootDir,
+      startCommand: service.serviceDetails.envSpecificDetails?.startCommand,
+      buildCommand: service.serviceDetails.envSpecificDetails?.buildCommand,
       deployment: deployments[0]?.deploy?.status,
     }),
   );
