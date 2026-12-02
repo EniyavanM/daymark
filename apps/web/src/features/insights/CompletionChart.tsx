@@ -46,7 +46,13 @@ export default function CompletionChart({ data }: { data: Insight[] }) {
             />
             <Tooltip
               cursor={{ fill: "#f7f5fb" }}
-              contentStyle={{ borderRadius: 10, border: "1px solid #eae5f2", fontSize: 13 }}
+              contentStyle={{
+                borderRadius: 10,
+                border: "1px solid var(--chart-border, #eae5f2)",
+                background: "var(--chart-surface, #fff)",
+                color: "var(--chart-text, #282537)",
+                fontSize: 13,
+              }}
             />
             <Bar
               dataKey="Tasks"

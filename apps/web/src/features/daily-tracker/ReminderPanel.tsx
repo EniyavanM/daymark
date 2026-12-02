@@ -23,13 +23,14 @@ export function ReminderPanel({
     refetchIntervalInBackground: false,
   });
   const checklistChanges = useIsMutating({ mutationKey: ["checklist-action", identity] });
+  const bulkChanges = useIsMutating({ mutationKey: ["bulk-action", identity] });
   const mutation = useMutation({
     mutationKey: ["reminder-action", identity],
     mutationFn: ({ id, action }: { id: string; action: "complete" | "dismiss" }) =>
       api.update(id, action === "complete" ? { completed: true } : { reminderAt: null }),
     onSuccess: onChange,
   });
-  const disabled = !online || mutation.isPending || checklistChanges > 0;
+  const disabled = !online || mutation.isPending || checklistChanges > 0 || bulkChanges > 0;
   return (
     <section className="reminders-card" aria-label="Task reminders">
       <h2>

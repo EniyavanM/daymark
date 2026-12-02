@@ -10,6 +10,7 @@ import type { Store } from "./db/store.js";
 import { HttpError } from "./lib/errors.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { createAuth } from "./modules/auth/service.js";
+import { productivityRoutes } from "./modules/entries/productivity-routes.js";
 import { entryRoutes } from "./modules/entries/routes.js";
 import { insightRoutes } from "./modules/insights/routes.js";
 import { kuralRoutes } from "./modules/kurals/routes.js";
@@ -126,6 +127,7 @@ export async function createApp({
   const auth = createAuth(store, config, now);
   authRoutes(app, auth, config.authRateLimitMax);
   entryRoutes(app, auth, store, now);
+  productivityRoutes(app, auth, store);
   insightRoutes(app, auth, store);
   kuralRoutes(app);
   app.get("/health", async () => ({ status: "ok" }));

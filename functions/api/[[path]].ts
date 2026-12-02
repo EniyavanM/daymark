@@ -51,15 +51,15 @@ function setCookies(headers: Headers) {
   return cloudflare.getAll?.("Set-Cookie") ?? headers.getSetCookie();
 }
 
-async function boundedBody(stream: ReadableStream<Uint8Array>) {
+async function boundedBody(stream: ReadableStream<Uint8Array>, limit: number) {
   const reader = stream.getReader();
-  const buffer = new Uint8Array(maxBodyBytes);
+  const buffer = new Uint8Array(limit);
   let bytesRead = 0;
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) return buffer.subarray(0, bytesRead);
-      if (bytesRead + value.byteLength > maxBodyBytes) {
+      if (bytesRead + value.byteLength > limit) {
         void reader.cancel().catch(() => undefined);
         return null;
       }
@@ -87,19 +87,22 @@ export async function onRequest({ request, env }: { request: Request; env: Proxy
   destination.search = source.search;
 
   let body: Uint8Array<ArrayBuffer> | undefined;
+  // A full 30-item Unicode routine can exceed 16 KiB after JSON escaping.
+  const bodyLimit =
+    request.method === "POST" && source.pathname === "/api/v1/templates" ? 64 * 1024 : maxBodyBytes;
   if (request.method !== "GET" && request.method !== "HEAD") {
     const tooLarge = () => proxyError(413, "PAYLOAD_TOO_LARGE", "The request body is too large.");
     const contentLength = request.headers.get("Content-Length");
     if (contentLength !== null && !/^\d+$/.test(contentLength))
       return proxyError(400, "INVALID_BODY", "The request body could not be read.");
-    if (contentLength !== null && Number(contentLength) > maxBodyBytes) {
+    if (contentLength !== null && Number(contentLength) > bodyLimit) {
       void request.body?.cancel().catch(() => undefined);
       return tooLarge();
     }
 
     if (request.body) {
       try {
-        const buffered = await boundedBody(request.body);
+        const buffered = await boundedBody(request.body, bodyLimit);
         if (buffered === null) return tooLarge();
         body = buffered;
       } catch {

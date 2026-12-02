@@ -22,6 +22,13 @@
       "when": 1796192593014,
       "tag": "0002_task_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796199198462,
+      "tag": "0003_daily_productivity",
+      "breakpoints": true
     }
   ]
 }

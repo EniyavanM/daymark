@@ -2,6 +2,7 @@ import { type Entry, type Insight, type Session, shiftDay } from "@tracker/contr
 import { and, asc, eq, exists, gt, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { UnsafeRuntimeRoleError } from "../lib/errors.js";
+import { createProductivityStore } from "./productivity.js";
 import type * as schema from "./schema.js";
 import { entries, refreshTokens, sessions, users, workspaces } from "./schema.js";
 
@@ -11,7 +12,7 @@ const sessionFields = {
   refreshExpiresAt: sessions.expiresAt,
 };
 
-type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
+export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 type ExpectedWorkspace = string | string[] | undefined;
 
 const entryFields = {
@@ -49,6 +50,7 @@ function matchRefreshToken(id: string, tokenHash: string) {
 
 export function createStore(db: Database) {
   return {
+    ...createProductivityStore(db),
     async assertRuntimeRole() {
       const [role] = await db
         .select({
@@ -69,7 +71,7 @@ export function createStore(db: Database) {
     },
     async health() {
       await db.execute(
-        sql`select u.id, w.id, s.id, e.id, e.reminder_at, r.token_hash from ${users} u left join ${workspaces} w on false left join ${sessions} s on false left join ${entries} e on false left join ${refreshTokens} r on false limit 0`,
+        sql`select u.id, w.id, w.routines, s.id, e.id, e.reminder_at, e.source_key, r.token_hash from ${users} u left join ${workspaces} w on false left join ${sessions} s on false left join ${entries} e on false left join ${refreshTokens} r on false limit 0`,
       );
     },
     async findUser(email: string) {

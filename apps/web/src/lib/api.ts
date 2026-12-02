@@ -1,13 +1,19 @@
 import {
+  copyResultSchema,
   ENTRY_ACCEPT,
   type Entry,
   type EntryKind,
   entriesSchema,
   entrySchema,
+  exportSchema,
   insightsSchema,
   kuralSchema,
+  progressSchema,
   type Session,
   sessionSchema,
+  type TemplateInput,
+  templateSchema,
+  templatesSchema,
 } from "@tracker/contracts";
 import { z } from "zod";
 
@@ -194,6 +200,38 @@ async function request<T>(
   return data;
 }
 export const api = {
+  carry(sourceDay: string, targetDay: string, ids: string[]) {
+    return request("/carry", copyResultSchema, {
+      method: "POST",
+      body: { sourceDay, targetDay, ids },
+    });
+  },
+  templates(signal?: AbortSignal) {
+    return request("/templates", templatesSchema, { signal });
+  },
+  saveTemplate(input: TemplateInput) {
+    return request("/templates", templateSchema, { method: "POST", body: input });
+  },
+  deleteTemplate(id: string) {
+    return request(`/templates/${id}`, z.undefined(), { method: "DELETE" });
+  },
+  applyTemplate(id: string, day: string) {
+    return request(`/templates/${id}/apply`, copyResultSchema, { method: "POST", body: { day } });
+  },
+  progress(start: string, end: string, signal?: AbortSignal) {
+    return request(
+      `/progress?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
+      progressSchema,
+      { signal },
+    );
+  },
+  exportHistory(start: string, end: string, signal?: AbortSignal) {
+    return request(
+      `/export?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
+      exportSchema,
+      { signal },
+    );
+  },
   async me(signal?: AbortSignal) {
     try {
       return await request("/auth/me", sessionSchema, { signal });

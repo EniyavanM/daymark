@@ -40,6 +40,7 @@ export function Checklist({
   const [filter, setFilter] = useState<"all" | "todo" | "done">("all");
   const [reminderEditor, setReminderEditor] = useState<{ id: string; time: string } | null>(null);
   const panelChanges = useIsMutating({ mutationKey: ["reminder-action", identity] });
+  const bulkChanges = useIsMutating({ mutationKey: ["bulk-action", identity] });
   const mutation = useMutation({
     mutationKey: ["checklist-action", identity],
     mutationFn: async (action: Action) => {
@@ -80,7 +81,7 @@ export function Checklist({
         : confirmedEntries.map((entry) =>
             entry.id === pending.id ? { ...entry, ...pending.update } : entry,
           );
-  const disabled = !online || loading || mutation.isPending || panelChanges > 0;
+  const disabled = !online || loading || mutation.isPending || panelChanges > 0 || bulkChanges > 0;
   function add(event: FormEvent) {
     event.preventDefault();
     if (name.trim()) mutation.mutate({ type: "create", name: name.trim() });

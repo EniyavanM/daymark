@@ -4,6 +4,34 @@ A private daily task and food tracker. Add a name, check it off, and return to a
 day through the calendar. Includes seven-day completion charts, a daily Tamil
 Thirukkural with English verse meaning, and an installable mobile PWA.
 
+Daily planning tools can copy selected unfinished tasks from an earlier date into
+the selected day and save a day's task/meal names as a reusable template. Originals
+are preserved; copies start incomplete without reminders. Repeated copy/apply
+requests skip equivalent names and existing copy provenance. Deleting a copied
+entry permits deliberately copying/applying it again. Save up to 20 templates of
+30 items each; template deletion leaves previously created entries intact.
+
+The focus timer provides 25-minute task sessions, pause/resume/reset, and optional
+5-minute breaks. It uses a wall-clock deadline after a suspended tab resumes; it
+does not create an OS alarm, save private timer history, or mark tasks complete.
+Changing the day/account or completing/deleting the selected task clears it.
+
+The progress calendar shows task/food completion for each day of a selected month.
+Choose a day to open its checklist. CSV export supports an ordered range of up to
+366 days and 10,000 entries; choose a smaller range if the limit is reached. UTF-8
+names are preserved and formula-like values receive a leading apostrophe for
+spreadsheet safety. Export responses are authenticated and never cached.
+
+System/light/dark theme is available before and after login. Only this non-private
+device preference is stored in the browser. No paid service or dependency was added.
+
+Existing deployments must apply the reviewed `0003_daily_productivity.sql` through
+`pnpm db:migrate` with their migration connection before releasing these features.
+It adds workspace JSONB template storage and a nullable internal entry provenance
+key plus a unique index. Existing entries and API response shapes are preserved.
+The template POST route alone accepts up to 64 KiB to support full Unicode/escaped
+JSON routines; the normal API and Pages proxy request limit remains 16 KiB.
+
 Each checklist includes search and All / To do / Done filters; totals and charts
 still cover all entries for the selected date. Task reminders are saved with your
 account. Choose a reminder in your device's local time; the server stores UTC.

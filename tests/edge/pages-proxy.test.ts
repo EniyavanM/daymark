@@ -28,6 +28,32 @@ function request(path = "/api/v1/auth/me", init?: RequestInit) {
 }
 
 describe("Pages API proxy", () => {
+  it("permits bounded large template payloads while retaining the ordinary route limit", async () => {
+    const body = JSON.stringify({
+      name: "Tamil",
+      items: Array.from({ length: 30 }, () => ({ kind: "task", name: "தமிழ்".repeat(40) })),
+    });
+    expect(new TextEncoder().encode(body).length).toBeGreaterThan(limit);
+    const result = await onRequest({
+      request: request("/api/v1/templates", { method: "POST", body }),
+      env,
+    });
+    expect(result.status).toBe(200);
+    const oversized = await onRequest({
+      request: request("/api/v1/templates", {
+        method: "POST",
+        body: "a",
+        headers: { "Content-Length": String(64 * 1024 + 1) },
+      }),
+      env,
+    });
+    expect(oversized.status).toBe(413);
+    const other = await onRequest({
+      request: request("/api/v1/entries", { method: "POST", body }),
+      env,
+    });
+    expect(other.status).toBe(413);
+  });
   it("preserves the API path, query and application headers while replacing internal identity", async () => {
     const result = await onRequest({
       request: request("/api/v1/entries/a%2Fb?date=2026-12-01&tag=%2F", {

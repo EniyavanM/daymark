@@ -104,3 +104,48 @@ export type EntryKind = z.infer<typeof entryKindSchema>;
 export type Session = z.infer<typeof sessionSchema>;
 export type Insight = z.infer<typeof insightSchema>;
 export type Kural = z.infer<typeof kuralSchema>;
+
+export const rangeSchema = z
+  .strictObject({ start: dateSchema, end: dateSchema })
+  .refine(
+    ({ start, end }) => start <= end && (Date.parse(end) - Date.parse(start)) / 86400000 < 366,
+    "Choose an ordered date range of at most 366 days",
+  );
+export const carrySchema = z
+  .strictObject({
+    sourceDay: dateSchema,
+    targetDay: dateSchema,
+    ids: z.array(z.uuid()).min(1).max(100),
+  })
+  .refine(
+    ({ sourceDay, targetDay }) => sourceDay < targetDay,
+    "Choose a source date before the destination",
+  );
+export const templateInputSchema = z.strictObject({
+  name: z.string().trim().min(1).max(80),
+  items: z
+    .array(z.strictObject({ kind: entryKindSchema, name: z.string().trim().min(1).max(200) }))
+    .min(1)
+    .max(30),
+});
+export const templateSchema = templateInputSchema.extend({ id: z.uuid() });
+export const templatesSchema = z.array(templateSchema).max(20);
+export const copyResultSchema = z.strictObject({
+  created: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+});
+export const progressSchema = z
+  .array(
+    z.strictObject({
+      day: dateSchema,
+      completed: z.number().int().nonnegative(),
+      total: z.number().int().nonnegative(),
+    }),
+  )
+  .max(366);
+export const exportSchema = z.strictObject({
+  csv: z.string(),
+  rows: z.number().int().min(0).max(10000),
+});
+export type Routine = z.infer<typeof templateSchema>;
+export type TemplateInput = z.infer<typeof templateInputSchema>;

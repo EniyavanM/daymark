@@ -16,6 +16,10 @@ import { Button } from "../../components/ui/button";
 import { api } from "../../lib/api";
 import { useDay } from "../../lib/use-day";
 import { DateNavigation } from "../calendar/DateNavigation";
+import { ProgressCalendar } from "../calendar/ProgressCalendar";
+import { HistoryExport } from "../export/HistoryExport";
+import { FocusTimer } from "../focus/FocusTimer";
+import { DailyTools } from "../planning/DailyTools";
 import { Checklist, type EntryChange } from "./Checklist";
 import { ReminderPanel } from "./ReminderPanel";
 
@@ -70,6 +74,8 @@ export function TrackerPage({
       void client.invalidateQueries({ queryKey: key, exact: true });
     // Cached mutation results are authoritative; derived totals refresh in the background.
     void client.invalidateQueries({ queryKey: ["insights", identity] });
+    void client.invalidateQueries({ queryKey: ["progress", identity] });
+    void client.invalidateQueries({ queryKey: ["carry", identity] });
     client.setQueryData<Entry[]>(["reminders", identity], (current) =>
       current?.filter(
         (entry) => entry.id !== ("entry" in change ? change.entry.id : change.removedId),
@@ -258,6 +264,14 @@ export function TrackerPage({
               </button>
             </div>
           )}
+          <DailyTools
+            key={`planning-${day}`}
+            session={session}
+            day={day}
+            entries={allEntries}
+            online={online && !entries.isError}
+            loading={entries.isPending}
+          />
           <div className="checklist-grid">
             {(["task", "food"] as const).map((kind) => (
               <Checklist
@@ -278,6 +292,11 @@ export function TrackerPage({
             onChange={(entry) => refresh({ entry })}
             onSelectDay={selectDay}
           />
+          <div className="productivity-grid">
+            <FocusTimer key={`focus-${day}`} entries={allEntries} />
+            <ProgressCalendar identity={identity} day={day} online={online} onSelect={selectDay} />
+          </div>
+          <HistoryExport key={`export-${day}`} session={session} day={day} online={online} />
           <section className="insights-card" id="insights" aria-label="Weekly insights">
             <div className="insights-heading">
               <div>

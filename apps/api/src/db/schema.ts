@@ -1,9 +1,11 @@
+import type { Routine } from "@tracker/contracts";
 import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
   date,
   index,
+  jsonb,
   pgSchema,
   text,
   timestamp,
@@ -34,6 +36,7 @@ export const workspaces = tracker.table(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     timeZone: text("time_zone").default("Asia/Kolkata").notNull(),
+    routines: jsonb("routines").$type<Routine[]>().default([]).notNull(),
     ...timestamps(),
   },
   (table) => [uniqueIndex("workspaces_owner_unique").on(table.ownerId)],
@@ -79,10 +82,12 @@ export const entries = tracker.table(
     name: text().notNull(),
     completed: boolean().default(false).notNull(),
     reminderAt: timestamp("reminder_at", { withTimezone: true }),
+    sourceKey: text("source_key"),
     ...timestamps(),
   },
   (table) => [
     index("entries_workspace_day_kind").on(table.workspaceId, table.day, table.kind),
+    uniqueIndex("entries_copy_source_unique").on(table.workspaceId, table.day, table.sourceKey),
     index("entries_workspace_due_reminder")
       .on(table.workspaceId, table.reminderAt)
       .where(sql`${table.completed} = false and ${table.reminderAt} is not null`),

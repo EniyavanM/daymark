@@ -1227,3 +1227,366 @@ p {
     scroll-behavior: auto;
   }
 }
+
+.feature-card {
+  background: #fff;
+  border: 1px solid #e9e7ef;
+  border-radius: 14px;
+  padding: 22px;
+  margin: 22px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.feature-card h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.feature-card :where(form > button) {
+  margin-top: 10px;
+}
+.feature-card select,
+.theme-control select {
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  color: #282537;
+  border: 1px solid #e4e3ec;
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+}
+:where(.feature-card) select:focus-visible,
+:where(.theme-control) select:focus-visible {
+  outline: 2px solid #8e80cf;
+  outline-offset: 2px;
+}
+.planning-tools > summary {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.planning-columns,
+.productivity-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.planning-columns {
+  margin-top: 22px;
+}
+.planning-columns > section {
+  min-width: 0;
+}
+.planning-notice {
+  grid-column: 1 / -1;
+}
+.choice-list,
+.template-list {
+  padding: 0;
+  list-style: none;
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 12px 0;
+}
+.choice-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+  padding: 6px 0;
+}
+.choice-list input {
+  width: 18px;
+  height: 18px;
+  accent-color: #7663bb;
+  flex-shrink: 0;
+}
+.template-list li {
+  border-top: 1px solid #e9e7ef;
+  padding: 12px 0;
+}
+.template-list small {
+  display: block;
+  color: #777589;
+}
+.feature-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.productivity-grid .feature-card {
+  margin-bottom: 0;
+}
+.focus-readout {
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 22px 0;
+  color: #5345a0;
+}
+.feature-date-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.progress-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+  text-align: center;
+}
+.progress-calendar-grid > span {
+  font-size: 0.625rem;
+  color: #777589;
+}
+.progress-day {
+  border: 1px solid #e4e3ec;
+  border-radius: 7px;
+  padding: 7px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+.progress-day small {
+  font-size: 0.625rem;
+}
+.progress-day[aria-pressed="true"] {
+  outline: 2px solid #5345a0;
+  outline-offset: 1px;
+}
+.level-empty {
+  background: #fafafa;
+  color: #777589;
+}
+.level-zero {
+  background: #f0eef7;
+  color: #5345a0;
+}
+.level-some {
+  background: #e2dcf4;
+  color: #403472;
+}
+.level-half {
+  background: #bcb0e1;
+  color: #30245c;
+}
+.level-full {
+  background: #5345a0;
+  color: #fff;
+}
+.theme-control {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 18px;
+}
+.theme-control select {
+  font-size: 0.6875rem;
+  padding: 5px 7px;
+  width: auto;
+  max-width: 130px;
+  box-shadow: 0 2px 8px #28253712;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --chart-border: #655a78;
+  --chart-surface: #242131;
+  --chart-text: #edeaf5;
+  color: #edeaf5;
+  background: #181724;
+  --color-primary: #b7a7ef;
+  --color-primary-foreground: #201a35;
+  --color-secondary: #3b3153;
+  --color-secondary-foreground: #e1d6ff;
+  --color-accent: #3b3450;
+  --color-muted-foreground: #bcb4cf;
+  --color-input: #544a67;
+  --color-ring: #b7a7ef;
+}
+:root[data-theme="dark"] :where(.workspace, .app-layout, .auth-form-section, .center-state) {
+  background: #181724;
+  color: #edeaf5;
+}
+:root[data-theme="dark"]
+  :where(
+    .feature-card,
+    .sidebar,
+    .topbar,
+    .checklist,
+    .insights-card,
+    .reminders-card,
+    .calendar-popover,
+    .install-panel,
+    .bg-white
+  ) {
+  background: #242131;
+  border-color: #494156;
+  color: #edeaf5;
+}
+:root[data-theme="dark"]
+  :where(
+    input,
+    select,
+    .feature-card select,
+    .theme-control select,
+    .entry-add input,
+    .entry-edit input
+  ) {
+  background: #1d1a2a;
+  color: #edeaf5;
+  border-color: #655a78;
+}
+:root[data-theme="dark"]
+  :where(
+    .muted,
+    .breadcrumb,
+    .private-badge,
+    .daily-summary span,
+    .eyebrow,
+    .date-label,
+    .nav-caption,
+    .checklist-heading p,
+    .page-footnote,
+    .template-list small,
+    .reminder-list small,
+    .reminder-editor label,
+    .checklist-hint,
+    .progress-calendar-grid > span,
+    .loading-block,
+    .empty-list,
+    .empty-list strong
+  ) {
+  color: #bcb4cf;
+}
+:root[data-theme="dark"]
+  :where(.kural-card, .sidebar-note, .count-pill, .side-nav .active, .entry-actions button:hover) {
+  background: #332c49;
+  border-color: #494156;
+  color: #dbcef9;
+}
+:root[data-theme="dark"]
+  :where(
+    .kural-tamil,
+    .kural-meaning,
+    .kural-meaning p,
+    .kural-meaning a,
+    .section-title,
+    .focus-readout,
+    .brand,
+    .side-nav button,
+    .side-nav a,
+    .entry-actions button
+  ) {
+  color: #ddd2f9;
+}
+:root[data-theme="dark"]
+  :where(
+    .entry-row,
+    .reminder-list li,
+    .template-list li,
+    .account,
+    .kural-meaning,
+    .topbar,
+    .sidebar
+  ) {
+  border-color: #494156;
+}
+:root[data-theme="dark"] .entry-label.done span {
+  color: #aba2bc;
+}
+:root[data-theme="dark"] .checklist-icon {
+  background: #3c3158;
+  color: #cab6ff;
+}
+:root[data-theme="dark"] .food .checklist-icon {
+  background: #28443b;
+  color: #a9d8c0;
+}
+:root[data-theme="dark"] :where(.food .count-pill, .nav-tag, .avatar) {
+  background: #3c3450;
+  color: #e1d6ff;
+}
+:root[data-theme="dark"] .error-message {
+  color: #ffb5b5;
+}
+:root[data-theme="dark"] .progress-day {
+  border-color: #756687;
+}
+:root[data-theme="dark"] .level-empty {
+  background: #292633;
+  color: #bcb4cf;
+}
+:root[data-theme="dark"] .level-zero {
+  background: #3a304d;
+  color: #e1d6ff;
+}
+:root[data-theme="dark"] .level-some {
+  background: #584577;
+  color: #f2ebff;
+}
+:root[data-theme="dark"] .level-half {
+  background: #8163aa;
+  color: #fff;
+}
+:root[data-theme="dark"] .level-full {
+  background: #b7a7ef;
+  color: #201a35;
+}
+:root[data-theme="dark"] .progress-day[aria-pressed="true"] {
+  outline-color: #e1d6ff;
+}
+:root[data-theme="dark"] .rdp-root {
+  --rdp-accent-color: #c6b2ff;
+  --rdp-accent-background-color: #3c3158;
+}
+:root[data-theme="dark"]
+  :where(
+    .breadcrumb span,
+    .sidebar-note p,
+    .sidebar-note strong,
+    .chart-summary p,
+    .insights-heading p,
+    .account-info small,
+    .text-muted-foreground
+  ) {
+  color: #bcb4cf;
+}
+:root[data-theme="dark"] :where(.bg-primary) {
+  background: #b7a7ef;
+  color: #201a35;
+}
+:root[data-theme="dark"] :where(.bg-secondary) {
+  background: #3b3153;
+  color: #e1d6ff;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] .recharts-text {
+  fill: #c7bdd8;
+}
+:root[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: #494156;
+}
+:root[data-theme="dark"] .recharts-default-tooltip {
+  background: #242131;
+  border-color: #655a78;
+  color: #edeaf5;
+}
+@media (max-width: 760px) {
+  .planning-columns,
+  .productivity-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .feature-card {
+    padding: 18px 16px;
+  }
+  .feature-date-range {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

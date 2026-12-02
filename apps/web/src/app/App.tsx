@@ -1,8 +1,14 @@
 import { Button } from "../components/ui/button";
 import { AuthPage } from "../features/auth/AuthPage";
-import { TrackerPage } from "../features/daily-tracker/TrackerPage";
 import { InstallButton } from "../features/install/InstallButton";
+import { ThemeControl } from "../features/theme/ThemeControl";
 import { useSession } from "./use-session";
+
+const TrackerPage = lazy(() =>
+  import("../features/daily-tracker/TrackerPage").then((module) => ({
+    default: module.TrackerPage,
+  })),
+);
 
 export function App() {
   const {
@@ -18,6 +24,7 @@ export function App() {
   } = useSession();
   return (
     <>
+      <ThemeControl />
       {!online && (
         <div role="alert" className="network-banner">
           You're offline. Connect to sign in, load your history, or save changes.
@@ -53,12 +60,20 @@ export function App() {
           </Button>
         </main>
       ) : session.data ? (
-        <TrackerPage
-          key={session.data.user.id}
-          session={session.data}
-          online={online}
-          onLogout={logout}
-        />
+        <Suspense
+          fallback={
+            <main className="center-state">
+              <p>Opening your day…</p>
+            </main>
+          }
+        >
+          <TrackerPage
+            key={session.data.user.id}
+            session={session.data}
+            online={online}
+            onLogout={logout}
+          />
+        </Suspense>
       ) : (
         <AuthPage online={online} onAuthenticate={authenticate} />
       )}
@@ -66,3 +81,5 @@ export function App() {
     </>
   );
 }
+
+import { lazy, Suspense } from "react";
