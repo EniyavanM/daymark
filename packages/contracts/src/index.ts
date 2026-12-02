@@ -37,8 +37,16 @@ export function rolloverDay(selected: string, previousToday: string, nextToday: 
 }
 
 export const credentialsSchema = z.strictObject({
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  password: z.string().min(12, "Use at least 12 characters").max(128),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, "Enter a correct email address")
+    .pipe(z.email({ error: "Enter a correct email address" })),
+  password: z
+    .string()
+    .min(12, "Use at least 12 characters")
+    .max(128, "Use no more than 128 characters"),
 });
 export const entryKindSchema = z.enum(["task", "food"]);
 export const ENTRY_ACCEPT = "application/vnd.daymark.entries-v2+json";

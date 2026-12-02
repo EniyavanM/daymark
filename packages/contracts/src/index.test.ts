@@ -10,6 +10,16 @@ import {
 } from "./index.js";
 
 describe("shared input contracts", () => {
+  it("gives an actionable message for malformed email addresses", () => {
+    for (const email of ["wrong-email", "person@", "@example.com", "person@@example.com"]) {
+      const result = credentialsSchema.safeParse({ email, password: "ValidPass123" });
+      expect(result.success).toBe(false);
+      if (result.success) throw new Error("Invalid email unexpectedly accepted");
+      expect(result.error.issues.find((issue) => issue.path[0] === "email")?.message).toBe(
+        "Enter a correct email address",
+      );
+    }
+  });
   it("rejects impossible dates without silently normalizing them", () => {
     expect(dateSchema.safeParse("2026-02-30").success).toBe(false);
     expect(dateSchema.safeParse("2026-02-29").success).toBe(false);
