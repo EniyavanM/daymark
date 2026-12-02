@@ -74,7 +74,7 @@ if (process.env.MIGRATION_PHASE === "prepare") {
           envSpecificDetails: {
             buildCommand:
               "corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm build",
-            startCommand: "pnpm start",
+            startCommand: "node apps/api/dist/server.js",
           },
         },
       }),
@@ -113,7 +113,7 @@ if (process.env.MIGRATION_PHASE === "prepare") {
         envSpecificDetails: {
           buildCommand:
             "corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm build",
-          startCommand: "pnpm start",
+            startCommand: "node apps/api/dist/server.js",
         },
       },
     }),
