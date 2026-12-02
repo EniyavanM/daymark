@@ -4,6 +4,20 @@ A private daily task and food tracker. Add a name, check it off, and return to a
 day through the calendar. Includes seven-day completion charts, a daily Tamil
 Thirukkural with English verse meaning, and an installable mobile PWA.
 
+Each checklist includes search and All / To do / Done filters; totals and charts
+still cover all entries for the selected date. Task reminders are saved with your
+account. Choose a reminder in your device's local time; the server stores UTC.
+The Task reminders panel checks for due, unfinished tasks across dates about once
+a minute while Daymark is open, visible, and online. Complete or dismiss reminders
+there. This is an in-app feature: it does not send push, email, SMS, or closed-app
+notifications and does not add a paid service.
+
+Before deploying reminder support to an existing database, apply the reviewed
+`0002_task_reminders.sql` migration with the migration-owner connection using
+`pnpm db:migrate`. It adds a nullable timestamp, a partial index, and a task-only
+constraint without replacing existing data. Runtime connections remain restricted;
+the API readiness check requires the reminder column before serving the new code.
+
 ## Structure
 
 ```text

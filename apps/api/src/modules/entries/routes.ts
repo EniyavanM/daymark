@@ -1,6 +1,8 @@
 import {
   createEntrySchema,
   dateSchema,
+  ENTRY_ACCEPT,
+  type Entry,
   entriesSchema,
   entrySchema,
   updateEntrySchema,
@@ -11,19 +13,33 @@ import type { Store } from "../../db/store.js";
 import { HttpError } from "../../lib/errors.js";
 import type { Auth } from "../auth/service.js";
 
-export function entryRoutes(app: FastifyInstance, auth: Auth, store: Store) {
+export function entryRoutes(app: FastifyInstance, auth: Auth, store: Store, now: () => Date) {
+  const responseEntry = (entry: Entry, accept: string | undefined) => {
+    const parsed = entrySchema.parse(entry);
+    if (accept === ENTRY_ACCEPT) return parsed;
+    // Previously installed PWAs use strict entry schemas without reminder metadata.
+    const { reminderAt: _reminderAt, ...legacy } = parsed;
+    return legacy;
+  };
   const missing = () => new HttpError(404, "NOT_FOUND", "Entry not found");
+  app.get("/api/v1/reminders", async (request) => {
+    const { session } = await auth.require(request);
+    return entriesSchema.parse(await store.dueReminders(session.workspace.id, now()));
+  });
   app.get("/api/v1/entries", async (request) => {
     const { session } = await auth.require(request);
     const { date } = z.strictObject({ date: dateSchema }).parse(request.query);
-    return entriesSchema.parse(await store.listEntries(session.workspace.id, date));
+    const entries = await store.listEntries(session.workspace.id, date);
+    return entries.map((entry) => responseEntry(entry, request.headers.accept));
   });
   app.post("/api/v1/entries", async (request, reply) => {
     const { session } = await auth.require(request);
     const input = createEntrySchema.parse(request.body);
     return reply
       .code(201)
-      .send(entrySchema.strip().parse(await store.createEntry(session.workspace.id, input)));
+      .send(
+        responseEntry(await store.createEntry(session.workspace.id, input), request.headers.accept),
+      );
   });
   app.patch("/api/v1/entries/:id", async (request) => {
     const { session } = await auth.require(request);
@@ -34,7 +50,7 @@ export function entryRoutes(app: FastifyInstance, auth: Auth, store: Store) {
       updateEntrySchema.parse(request.body),
     );
     if (!updated) throw missing();
-    return entrySchema.strip().parse(updated);
+    return responseEntry(updated, request.headers.accept);
   });
   app.delete("/api/v1/entries/:id", async (request, reply) => {
     const { session } = await auth.require(request);

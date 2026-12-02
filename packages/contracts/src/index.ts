@@ -41,16 +41,31 @@ export const credentialsSchema = z.strictObject({
   password: z.string().min(12, "Use at least 12 characters").max(128),
 });
 export const entryKindSchema = z.enum(["task", "food"]);
+export const ENTRY_ACCEPT = "application/vnd.daymark.entries-v2+json";
 const nameSchema = z.string().trim().min(1, "Enter a name").max(200);
+const reminderTimeSchema = z.iso
+  .datetime()
+  .refine(
+    (value) => value.slice(0, 10) >= MIN_TRACKING_DAY && value.slice(0, 10) <= MAX_TRACKING_DAY,
+    "Choose a reminder between 1900 and 2100",
+  );
 export const createEntrySchema = z.strictObject({
   day: dateSchema,
   kind: entryKindSchema,
   name: nameSchema,
 });
 export const updateEntrySchema = z
-  .strictObject({ name: nameSchema.optional(), completed: z.boolean().optional() })
+  .strictObject({
+    name: nameSchema.optional(),
+    completed: z.boolean().optional(),
+    reminderAt: reminderTimeSchema.nullable().optional(),
+  })
   .refine((data) => Object.keys(data).length > 0, "Provide an update");
-export const entrySchema = createEntrySchema.extend({ id: z.uuid(), completed: z.boolean() });
+export const entrySchema = createEntrySchema.extend({
+  id: z.uuid(),
+  completed: z.boolean(),
+  reminderAt: z.iso.datetime().nullable(),
+});
 export const entriesSchema = z.array(entrySchema);
 export const sessionSchema = z.strictObject({
   expiresAt: z.iso.datetime(),

@@ -1,0 +1,3 @@
+ALTER TABLE "tracker"."entries" ADD COLUMN "reminder_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "entries_workspace_due_reminder" ON "tracker"."entries" USING btree ("workspace_id","reminder_at") WHERE "tracker"."entries"."completed" = false and "tracker"."entries"."reminder_at" is not null;--> statement-breakpoint
+ALTER TABLE "tracker"."entries" ADD CONSTRAINT "entries_task_reminder_only" CHECK ("tracker"."entries"."kind" = 'task' or "tracker"."entries"."reminder_at" is null);

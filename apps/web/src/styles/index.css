@@ -669,8 +669,31 @@ p {
   padding: 0 22px;
   min-height: 135px;
 }
+.checklist-controls {
+  padding: 0 22px 12px;
+}
+.checklist-controls input {
+  width: 100%;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.checklist-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.checklist-hint {
+  margin: -8px 22px 16px;
+  color: #766b85;
+  font-size: 0.75rem;
+}
 .entry-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-height: 55px;
@@ -733,6 +756,63 @@ p {
 .entry-edit input {
   height: 36px;
   font-size: 0.875rem;
+}
+.task-reminder {
+  flex-basis: 100%;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+.task-reminder > button {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  text-align: left;
+}
+.reminder-editor label {
+  display: block;
+  color: #766b85;
+  font-size: 0.75rem;
+}
+.reminder-editor input {
+  width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+}
+.reminder-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.reminders-card {
+  margin-top: 22px;
+  padding: 20px 22px;
+  border: 1px solid #e9e7ef;
+  border-radius: 14px;
+  background: #fff;
+  min-width: 0;
+}
+.reminders-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+.reminder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reminder-list li {
+  padding: 14px 0;
+  border-top: 1px solid #f0eef5;
+  overflow-wrap: anywhere;
+}
+.reminder-list small {
+  display: block;
+  color: #766b85;
+  margin-top: 4px;
 }
 .empty-list {
   padding: 28px 12px;

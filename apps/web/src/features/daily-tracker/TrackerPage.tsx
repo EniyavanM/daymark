@@ -17,6 +17,7 @@ import { api } from "../../lib/api";
 import { useDay } from "../../lib/use-day";
 import { DateNavigation } from "../calendar/DateNavigation";
 import { Checklist, type EntryChange } from "./Checklist";
+import { ReminderPanel } from "./ReminderPanel";
 
 const CompletionChart = lazy(() => import("../insights/CompletionChart"));
 export function TrackerPage({
@@ -52,7 +53,7 @@ export function TrackerPage({
   const completed = allEntries.filter((entry) => entry.completed).length;
   const percent = allEntries.length ? Math.round((completed / allEntries.length) * 100) : 0;
   const refresh = async (change: EntryChange) => {
-    const key = ["entries", identity, day];
+    const key = ["entries", identity, "entry" in change ? change.entry.day : day];
     await client.cancelQueries({ queryKey: key, exact: true });
     const active = client.getQueryData<Session | null>(["session"]);
     if (active?.workspace.id !== session.workspace.id || active.user.id !== identity) return;
@@ -64,8 +65,17 @@ export function TrackerPage({
         ? current.map((entry) => (entry.id === change.entry.id ? change.entry : entry))
         : [...current, change.entry];
     });
-    // The mutation response is authoritative; only derived totals need a background refresh.
+    // A panel action may cancel the first fetch of a newly selected date.
+    if (client.getQueryData(key) === undefined)
+      void client.invalidateQueries({ queryKey: key, exact: true });
+    // Cached mutation results are authoritative; derived totals refresh in the background.
     void client.invalidateQueries({ queryKey: ["insights", identity] });
+    client.setQueryData<Entry[]>(["reminders", identity], (current) =>
+      current?.filter(
+        (entry) => entry.id !== ("entry" in change ? change.entry.id : change.removedId),
+      ),
+    );
+    void client.invalidateQueries({ queryKey: ["reminders", identity] });
   };
   const fullDate = new Date(`${day}T12:00:00Z`).toLocaleDateString("en", {
     timeZone: "UTC",
@@ -253,6 +263,7 @@ export function TrackerPage({
               <Checklist
                 key={`${day}-${kind}`}
                 kind={kind}
+                identity={identity}
                 entries={allEntries.filter((entry) => entry.kind === kind)}
                 day={day}
                 online={online && !entries.isError}
@@ -261,6 +272,12 @@ export function TrackerPage({
               />
             ))}
           </div>
+          <ReminderPanel
+            identity={identity}
+            online={online}
+            onChange={(entry) => refresh({ entry })}
+            onSelectDay={selectDay}
+          />
           <section className="insights-card" id="insights" aria-label="Weekly insights">
             <div className="insights-heading">
               <div>

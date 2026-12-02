@@ -78,10 +78,15 @@ export const entries = tracker.table(
     kind: text({ enum: ["task", "food"] }).notNull(),
     name: text().notNull(),
     completed: boolean().default(false).notNull(),
+    reminderAt: timestamp("reminder_at", { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
     index("entries_workspace_day_kind").on(table.workspaceId, table.day, table.kind),
+    index("entries_workspace_due_reminder")
+      .on(table.workspaceId, table.reminderAt)
+      .where(sql`${table.completed} = false and ${table.reminderAt} is not null`),
+    check("entries_task_reminder_only", sql`${table.kind} = 'task' or ${table.reminderAt} is null`),
     check("entries_kind_valid", sql`${table.kind} in ('task', 'food')`),
     check("entries_name_valid", sql`char_length(trim(${table.name})) between 1 and 200`),
   ],

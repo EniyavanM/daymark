@@ -1,4 +1,5 @@
 import {
+  ENTRY_ACCEPT,
   type Entry,
   type EntryKind,
   entriesSchema,
@@ -73,6 +74,7 @@ async function send(path: string, options?: RequestOptions) {
       method: options?.method ?? "GET",
       signal: options?.signal,
       headers: {
+        Accept: ENTRY_ACCEPT,
         ...(workspace &&
         (!path.startsWith("/auth/") || ["/auth/refresh", "/auth/logout"].includes(path))
           ? { "X-Workspace-Id": workspace }
@@ -218,10 +220,13 @@ export const api = {
   entries(day: string, signal?: AbortSignal) {
     return request(`/entries?date=${encodeURIComponent(day)}`, entriesSchema, { signal });
   },
+  reminders(signal?: AbortSignal) {
+    return request("/reminders", entriesSchema, { signal });
+  },
   create(day: string, kind: EntryKind, name: string) {
     return request("/entries", entrySchema, { method: "POST", body: { day, kind, name } });
   },
-  update(id: string, input: Partial<Pick<Entry, "completed" | "name">>) {
+  update(id: string, input: Partial<Pick<Entry, "completed" | "name" | "reminderAt">>) {
     return request(`/entries/${id}`, entrySchema, { method: "PATCH", body: input });
   },
   remove(id: string) {

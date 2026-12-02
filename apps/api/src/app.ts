@@ -125,7 +125,7 @@ export async function createApp({
   });
   const auth = createAuth(store, config, now);
   authRoutes(app, auth, config.authRateLimitMax);
-  entryRoutes(app, auth, store);
+  entryRoutes(app, auth, store, now);
   insightRoutes(app, auth, store);
   kuralRoutes(app);
   app.get("/health", async () => ({ status: "ok" }));

@@ -1,5 +1,5 @@
 import { type Entry, type Insight, type Session, shiftDay } from "@tracker/contracts";
-import { and, asc, eq, exists, gt, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { UnsafeRuntimeRoleError } from "../lib/errors.js";
 import type * as schema from "./schema.js";
@@ -13,6 +13,18 @@ const sessionFields = {
 
 type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 type ExpectedWorkspace = string | string[] | undefined;
+
+const entryFields = {
+  id: entries.id,
+  day: entries.day,
+  kind: entries.kind,
+  name: entries.name,
+  completed: entries.completed,
+  reminderAt: entries.reminderAt,
+};
+function serializeEntry(entry: Omit<Entry, "reminderAt"> & { reminderAt: Date | null }): Entry {
+  return { ...entry, reminderAt: entry.reminderAt?.toISOString() ?? null };
+}
 
 async function getActiveSession(db: Database, id: string, userId: string, now: Date) {
   const [session] = await db
@@ -57,7 +69,7 @@ export function createStore(db: Database) {
     },
     async health() {
       await db.execute(
-        sql`select u.id, w.id, s.id, e.id, r.token_hash from ${users} u left join ${workspaces} w on false left join ${sessions} s on false left join ${entries} e on false left join ${refreshTokens} r on false limit 0`,
+        sql`select u.id, w.id, s.id, e.id, e.reminder_at, r.token_hash from ${users} u left join ${workspaces} w on false left join ${sessions} s on false left join ${entries} e on false left join ${refreshTokens} r on false limit 0`,
       );
     },
     async findUser(email: string) {
@@ -177,38 +189,62 @@ export function createStore(db: Database) {
       });
     },
     async listEntries(workspaceId: string, day: string): Promise<Entry[]> {
-      return db
-        .select({
-          id: entries.id,
-          day: entries.day,
-          kind: entries.kind,
-          name: entries.name,
-          completed: entries.completed,
-        })
+      const rows = await db
+        .select(entryFields)
         .from(entries)
         .where(and(eq(entries.workspaceId, workspaceId), eq(entries.day, day)))
         .orderBy(asc(entries.createdAt), asc(entries.id));
+      return rows.map(serializeEntry);
+    },
+    async dueReminders(workspaceId: string, now: Date): Promise<Entry[]> {
+      const rows = await db
+        .select(entryFields)
+        .from(entries)
+        .where(
+          and(
+            eq(entries.workspaceId, workspaceId),
+            eq(entries.kind, "task"),
+            eq(entries.completed, false),
+            isNotNull(entries.reminderAt),
+            lte(entries.reminderAt, now),
+          ),
+        )
+        .orderBy(asc(entries.reminderAt), asc(entries.id))
+        .limit(100);
+      return rows.map(serializeEntry);
     },
     async createEntry(workspaceId: string, input: Pick<Entry, "day" | "kind" | "name">) {
       const [entry] = await db
         .insert(entries)
         .values({ workspaceId, ...input })
-        .returning();
+        .returning(entryFields);
       if (!entry) throw new Error("Entry creation failed");
-      return entry;
+      return serializeEntry(entry);
     },
     async updateEntry(
       workspaceId: string,
       id: string,
-      input: { name?: string; completed?: boolean },
+      input: { name?: string; completed?: boolean; reminderAt?: string | null },
     ) {
-      return (
-        await db
-          .update(entries)
-          .set({ ...input, updatedAt: new Date() })
-          .where(and(eq(entries.workspaceId, workspaceId), eq(entries.id, id)))
-          .returning()
-      )[0];
+      const { reminderAt, ...update } = input;
+      const [entry] = await db
+        .update(entries)
+        .set({
+          ...update,
+          ...(reminderAt !== undefined
+            ? { reminderAt: reminderAt === null ? null : new Date(reminderAt) }
+            : {}),
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(entries.workspaceId, workspaceId),
+            eq(entries.id, id),
+            reminderAt ? eq(entries.kind, "task") : undefined,
+          ),
+        )
+        .returning(entryFields);
+      return entry ? serializeEntry(entry) : undefined;
     },
     async deleteEntry(workspaceId: string, id: string) {
       return (

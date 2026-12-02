@@ -1,18 +1,24 @@
-import { useMutation } from "@tanstack/react-query";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import type { Entry, EntryKind } from "@tracker/contracts";
 import { Check, Leaf, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { api } from "../../lib/api";
+import { TaskReminder } from "./TaskReminder";
 
 type Action =
   | { type: "create"; name: string }
-  | { type: "update"; id: string; update: Partial<Pick<Entry, "name" | "completed">> }
+  | {
+      type: "update";
+      id: string;
+      update: Partial<Pick<Entry, "name" | "completed" | "reminderAt">>;
+    }
   | { type: "delete"; id: string };
 export type EntryChange = { entry: Entry } | { removedId: string };
 export function Checklist({
   kind,
+  identity,
   entries: confirmedEntries,
   day,
   online,
@@ -20,6 +26,7 @@ export function Checklist({
   onChange,
 }: {
   kind: EntryKind;
+  identity: string;
   entries: Entry[];
   day: string;
   online: boolean;
@@ -29,7 +36,12 @@ export function Checklist({
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "todo" | "done">("all");
+  const [reminderEditor, setReminderEditor] = useState<{ id: string; time: string } | null>(null);
+  const panelChanges = useIsMutating({ mutationKey: ["reminder-action", identity] });
   const mutation = useMutation({
+    mutationKey: ["checklist-action", identity],
     mutationFn: async (action: Action) => {
       if (action.type === "create") return api.create(day, kind, action.name);
       if (action.type === "update") return api.update(action.id, action.update);
@@ -37,7 +49,12 @@ export function Checklist({
     },
     onSuccess: async (data, action) => {
       if (action.type === "create") setName("");
-      if (action.type === "update") setEditing(null);
+      if (action.type === "update") {
+        if ("name" in action.update)
+          setEditing((current) => (current === action.id ? null : current));
+        if ("reminderAt" in action.update)
+          setReminderEditor((current) => (current?.id === action.id ? null : current));
+      }
       if (action.type === "delete") await onChange({ removedId: action.id });
       else if (data) await onChange({ entry: data });
     },
@@ -49,19 +66,33 @@ export function Checklist({
     : pending.type === "create"
       ? [
           ...confirmedEntries,
-          { id: `pending-${kind}`, day, kind, name: pending.name, completed: false },
+          {
+            id: `pending-${kind}`,
+            day,
+            kind,
+            name: pending.name,
+            completed: false,
+            reminderAt: null,
+          },
         ]
       : pending.type === "delete"
         ? confirmedEntries.filter((entry) => entry.id !== pending.id)
         : confirmedEntries.map((entry) =>
             entry.id === pending.id ? { ...entry, ...pending.update } : entry,
           );
-  const disabled = !online || loading || mutation.isPending;
+  const disabled = !online || loading || mutation.isPending || panelChanges > 0;
   function add(event: FormEvent) {
     event.preventDefault();
     if (name.trim()) mutation.mutate({ type: "create", name: name.trim() });
   }
   const completed = entries.filter((entry) => entry.completed).length;
+  const query = search.trim().toLocaleLowerCase();
+  const filtered = query !== "" || filter !== "all";
+  const visibleEntries = entries.filter(
+    (entry) =>
+      entry.name.toLocaleLowerCase().includes(query) &&
+      (filter === "all" || entry.completed === (filter === "done")),
+  );
   return (
     <section className={`checklist ${kind}`} aria-label={kind === "task" ? "Tasks" : "Food"}>
       <header className="checklist-heading">
@@ -80,6 +111,50 @@ export function Checklist({
           {completed} / {entries.length} done
         </span>
       </header>
+      <div className="checklist-controls">
+        <Input
+          type="search"
+          aria-label={kind === "task" ? "Search tasks" : "Search food"}
+          placeholder={kind === "task" ? "Search tasks…" : "Search food…"}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          disabled={loading}
+          maxLength={200}
+        />
+        <fieldset className="checklist-filters">
+          <legend className="sr-only">Completion filter</legend>
+          {(
+            [
+              ["all", "All"],
+              ["todo", "To do"],
+              ["done", "Done"],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={filter === value ? "secondary" : "ghost"}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+              disabled={loading}
+            >
+              {label}
+            </Button>
+          ))}
+          {filtered && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setSearch("");
+                setFilter("all");
+              }}
+            >
+              Reset filters
+            </Button>
+          )}
+        </fieldset>
+      </div>
       {loading ? (
         <div className="loading-block" role="status">
           Loading your list…
@@ -93,8 +168,13 @@ export function Checklist({
               </strong>
               Add your first {kind} below.
             </li>
+          ) : visibleEntries.length === 0 ? (
+            <li className="empty-list">
+              <strong>{kind === "task" ? "No matching tasks." : "No matching food."}</strong>
+              Try another search or reset your filters.
+            </li>
           ) : (
-            entries.map((entry) => (
+            visibleEntries.map((entry) => (
               <li className="entry-row" key={entry.id}>
                 {editing === entry.id ? (
                   <form
@@ -176,6 +256,20 @@ export function Checklist({
                         <Trash2 />
                       </button>
                     </div>
+                    {kind === "task" && (
+                      <TaskReminder
+                        entry={entry}
+                        disabled={disabled}
+                        editing={reminderEditor?.id === entry.id}
+                        time={reminderEditor?.id === entry.id ? reminderEditor.time : ""}
+                        onEdit={(time) =>
+                          setReminderEditor(time === null ? null : { id: entry.id, time })
+                        }
+                        onSave={(reminderAt) =>
+                          mutation.mutate({ type: "update", id: entry.id, update: { reminderAt } })
+                        }
+                      />
+                    )}
                   </>
                 )}
               </li>
@@ -202,6 +296,7 @@ export function Checklist({
           <Plus />
         </Button>
       </form>
+      {filtered && <p className="checklist-hint">New items may be hidden by your filters.</p>}
       {mutation.isPending && (
         <p className="muted text-sm" role="status">
           Saving…
