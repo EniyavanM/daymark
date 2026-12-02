@@ -27,6 +27,10 @@ for (const { service } of list) {
       url: service.serviceDetails.url,
       region: service.serviceDetails.region,
       plan: service.serviceDetails.plan,
+      suspended: service.suspended,
+      suspenders: service.suspenders,
+      runtime: service.serviceDetails.runtime,
+      healthCheckPath: service.serviceDetails.healthCheckPath,
       deployment: deployments[0]?.deploy?.status,
     }),
   );
