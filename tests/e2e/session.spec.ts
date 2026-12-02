@@ -71,8 +71,12 @@ test("failed logout stays locked across reload and can be retried", async ({ pag
       guards.push(request.headers()["x-workspace-id"]);
   });
   await page.route("**/api/v1/auth/logout", (route) => route.abort());
+  const failedLogout = page.waitForEvent("requestfailed", {
+    predicate: (request) => new URL(request.url()).pathname === "/api/v1/auth/logout",
+  });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Finish signing out." })).toBeVisible();
+  await failedLogout;
   await page.reload();
   await expect(page.getByRole("heading", { name: "Finish signing out." })).toBeVisible();
   await page.unroute("**/api/v1/auth/logout");
