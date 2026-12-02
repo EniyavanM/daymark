@@ -2,5 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "daymark",
   "pages_build_output_dir": "./apps/web/dist",
-  "compatibility_date": "2026-12-01"
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    "API_ORIGIN": "https://daymark-singapore.onrender.com"
+  }
 }

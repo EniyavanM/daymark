@@ -33,3 +33,9 @@ Both Free services consume the workspace's shared free-instance hours while acti
 The deployment helper accepts the existing hook only when its service ID matches
 the selected service. A different target uses the Render API, preventing the old
 Oregon hook from deploying the wrong service after migration.
+
+Pages uses the root `wrangler.jsonc` as configuration source of truth. Its `vars`
+records the non-secret Singapore `API_ORIGIN`; dashboard-only configuration can
+be replaced on deployment. The proxy secret remains a Cloudflare secret. Both
+deployment workflows check the public frontend and signed-out API after publish
+so a missing proxy binding fails deployment verification.
