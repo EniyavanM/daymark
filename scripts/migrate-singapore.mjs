@@ -73,7 +73,7 @@ if (process.env.MIGRATION_PHASE === "prepare") {
           healthCheckPath: "/ready",
           envSpecificDetails: {
             buildCommand:
-              "corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build",
+              "corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm build",
             startCommand: "pnpm start",
           },
         },
@@ -104,9 +104,38 @@ if (
   throw new Error("Invalid target origin");
 console.log(`SINGAPORE_SERVICE_ID=${target.id}`);
 console.log(`SINGAPORE_ORIGIN=${origin}`);
+let deploymentId;
+if (process.env.MIGRATION_PHASE === "prepare") {
+  await request(`${renderBase}/services/${target.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      serviceDetails: {
+        envSpecificDetails: {
+          buildCommand:
+            "corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm build",
+          startCommand: "pnpm start",
+        },
+      },
+    }),
+  });
+  const deployment = await request(`${renderBase}/services/${target.id}/deploys`, {
+    method: "POST",
+    body: JSON.stringify({ commitId: process.env.GITHUB_SHA, clearCache: "do_not_clear" }),
+  });
+  deploymentId = deployment.id;
+  if (!/^dep-[a-z0-9]+$/.test(deploymentId ?? ""))
+    throw new Error("Missing Singapore deployment ID");
+}
 const deadline = Date.now() + 18 * 60 * 1000;
 let ready = false;
 while (Date.now() < deadline) {
+  if (deploymentId) {
+    const deployment = await request(`${renderBase}/services/${target.id}/deploys/${deploymentId}`);
+    if (
+      ["build_failed", "update_failed", "pre_deploy_failed", "canceled"].includes(deployment.status)
+    )
+      throw new Error(`Singapore deployment ended with ${deployment.status}`);
+  }
   try {
     const response = await fetch(`${origin}/ready`, { signal: AbortSignal.timeout(15000) });
     ready = response.ok && (await response.json()).status === "ok";
