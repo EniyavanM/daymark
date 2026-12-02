@@ -1,11 +1,12 @@
 services:
   - type: web
-    name: daymark
+    name: daymark-singapore
     runtime: node
     plan: free
+    region: singapore
     autoDeployTrigger: off
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
-    startCommand: pnpm start
+    buildCommand: corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm build
+    startCommand: node apps/api/dist/server.js
     healthCheckPath: /ready
     envVars:
       - key: NODE_ENV

@@ -7,10 +7,14 @@ only Pages' production `API_ORIGIN` before publishing Pages. Oregon is retained.
 No database is migrated. Runtime credentials are copied within the protected
 runner without being printed or stored as artifacts.
 
-Preparation is currently blocked: Render rejected service creation with HTTP 403
-because the configured API key lacks `services.read_write`. Source service and
-environment reads succeeded. No Singapore service was created and no proxy or
-deployment service-ID setting was changed.
+The Free Singapore service is `srv-dc7fubt9fdbs7394jg0g`, at
+`https://daymark-singapore.onrender.com`. Preparation passed readiness on
+2026-12-02. The database remains the existing Supabase database.
+
+Render's immutable global pnpm path prevented `corepack enable` during build.
+Builds now use `corepack pnpm` directly. The runtime launches the compiled API
+with `node apps/api/dist/server.js`; readiness passed after removing the pnpm
+startup wrapper. The Blueprint records these verified Singapore commands.
 
 Update the GitHub `production` environment's `RENDER_API_KEY` with a Render key
 that can create services (`services.read_write`), read/copy the source service's
